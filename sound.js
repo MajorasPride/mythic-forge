@@ -8,7 +8,8 @@
 // so Walk, Run, Punch, the new moves and his own saved moves all get sound without extra work.
 // index.html calls MF_SOUND.init / frame. The setting is kept on the phone ('mf-sound').
 (function () {
-  let C, on = true, bank = null, servo = null, last = null, t = 0, cueT = -1, cueMove = '';
+  let C, on = true, bank = null, servo = null, last = null, t = 0, cueT = -1, cueMove = '', v = null;
+  const prevQ = {}, hands = { L: null, R: null };
   const Z = () => window.ZZFX;
   //            volume, random, freq, attack, sustain, release, shape, curve, slide, dSlide, jump, jumpT, repeat, noise, mod, crush, delay, susVol, decay, tremolo, filter
   const RECIPE = {
@@ -20,37 +21,41 @@
   };
   function build() { if (bank || !Z()) return; bank = {}; for (const [k, r] of Object.entries(RECIPE)) bank[k] = Z().buildSamples(...r); }
   function hit(name, vol = 1, pan = 0) {
-    if (!on || !Z()) return; build();
-    try { Z().playSamples([bank[name]], Math.min(1.5, vol), .92 + Math.random() * .16, Math.max(-1, Math.min(1, pan))); } catch (e) {}
+    if (!on || !Z()) return;
     MF_SOUND.count[name] = (MF_SOUND.count[name] || 0) + 1;
+    if (!awake()) return;      // the phone has not allowed sound yet (no tap so far): skip it, do not queue it up
+    build();
+    try { Z().playSamples([bank[name]], Math.min(1.5, vol), .92 + Math.random() * .16, Math.max(-1, Math.min(1, pan))); } catch (e) {}
   }
   function whir(level) {      // one looping servo sound; only its loudness and pitch change
     if (!Z()) return;
-    if (!servo) { if (!on || level <= 0) return; build(); try { servo = Z().playSamples([bank.servo], 0, 1, 0, true); } catch (e) { return; } }
+    if (!servo) { if (!on || level <= 0 || !awake()) return; build(); try { servo = Z().playSamples([bank.servo], 0, 1, 0, true); } catch (e) { return; } }
     const now = Z().audioContext.currentTime;
     servo.gainNode.gain.setTargetAtTime(on ? Z().volume * .5 * level : 0, now, .06);
     servo.playbackRate.setTargetAtTime(.8 + level * .7, now, .08);
   }
+  const awake = () => Z() && Z().audioContext.state === 'running';
   function wake() { const a = Z() && Z().audioContext; if (a && a.state === 'suspended') a.resume(); }
 
   function frame(dt, frozen) {
     if (!C || !C.bones.pelvis) return;
     if (!on || frozen || dt <= 0 || dt > .2) { last = null; whir(0); return; }
-    const B = C.bones, f = C.frame(), k = f['foot.L'].head[2] / .63, v = new C.THREE.Vector3(), now = {}, move = C.moveNow();
+    const B = C.bones, f = C.frame(), k = f['foot.L'].head[2] / .63, now = {}, move = C.moveNow();
+    v = v || new C.THREE.Vector3();
     t += dt;
     // heights above the floor
     for (const s of ['L', 'R']) { const b = B['foot.' + s], fb = f['foot.' + s], len = Math.hypot(fb.tail[1] - fb.head[1], fb.tail[2] - fb.head[2]);
       now['foot' + s] = Math.min(b.getWorldPosition(v).y - fb.head[2], b.localToWorld(v.set(0, len, 0)).y - fb.tail[2]);
-      now['hand' + s] = B['hand.' + s].getWorldPosition(new C.THREE.Vector3()); }
+      B['hand.' + s].getWorldPosition(v); now['speed' + s] = hands[s] && last ? v.distanceTo(hands[s]) / dt / k : 0; (hands[s] || (hands[s] = v.clone())).copy(v); }
     now.body = Math.min(...['pelvis', 'chest', 'head'].map(n => B[n].getWorldPosition(v).y - f[n].size[1] / 2));
-    let turn = 0; now.q = {};
-    for (const [n, b] of Object.entries(B)) { now.q[n] = b.quaternion.clone(); if (last) turn += last.q[n].angleTo(b.quaternion); }
+    let turn = 0;
+    for (const [n, b] of Object.entries(B)) { if (last && prevQ[n]) turn += prevQ[n].angleTo(b.quaternion); (prevQ[n] || (prevQ[n] = b.quaternion.clone())).copy(b.quaternion); }
     if (last) {
       for (const s of ['L', 'R']) {
         const h = now['foot' + s], was = last['foot' + s], st = last['up' + s] || (was > .12 * k);
         now['up' + s] = st;
         if (st && h < .04 * k) { now['up' + s] = false; hit('stomp', Math.min(1.4, .5 + (was - h) / dt / (6 * k)), s === 'L' ? -.5 : .5); }      // faster foot = louder
-        const sp = now['hand' + s].distanceTo(last['hand' + s]) / dt / k, fast = sp > 9;
+        const sp = now['speed' + s], fast = sp > 9;
         if (fast && !last['fast' + s] && t - (last.whooshT || -9) > .3) { hit('whoosh', Math.min(1.3, sp / 12), s === 'L' ? -.4 : .4); now.whooshT = t; }
         now['fast' + s] = fast;
       }

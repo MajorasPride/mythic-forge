@@ -1,6 +1,7 @@
 # Mythic Forge (fresh start) — Plan & Rules
 
 ## Now
+Nov 30, noon: ALL 9 items of the build list are built. Items 7 (More moves) and 9 (Sounds) were built today on the `backup` branch (NOT live, main is unchanged): 7 new moves (Hit, Block, Jump, Knockdown, Dash, Sidestep, Roll) in moves.js, sounds in sound.js + zzfx.js, the moves are one swipe row on the phone, new bot tools/bot/moves_bot.py (63 checks, finger + pen, ALL OK). All five bots pass. Claude has NOT seen the moves or heard the sounds (no screenshots rule; numbers only). Waiting on him: play it, keep / change / cut per move and per sound, and the "why does it work" answer (questions M1-M5 below). Next after his notes: fix what he calls out, then merge to main on a Push Day when he says so.
 Nov 27: S Pen numbers from DataBud's Tester Lab are in PEN.md; pen support is planned in Add-ons (not built). Branch `backup` holds this; main is unchanged.
 Nov 23, 9am: his first REAL phone screenshots - the phone layout fits now. He said 'it's being weird' (camera stuck zoomed on a rifle, mech low in the frame) and asked for poses + his own animations. Live: camera frames the real outline; new Pose button (pose any joint, string poses into moves, saved moves get a button). Nov 23, 4am: PHONE FIRST (he said 'make it work for phone, gonna be using phone mostly'). Live: phone layout for every screen + tools/bot/phone_bot.py (ALL OK). Found the likely reason his phone 'couldn't see everything': the 3D canvas started wider than a phone screen, so the phone laid the whole app out as a wide zoomed-out desktop page. Fixed. Nov 23, 3am (he said 'do that and build it now'): LIVE: Hero + Walker part sets (21 parts, 18 of them new, 2 new starter mechs), Photo mode (item 8), bazooka rests on the shoulder (clean on 6 bodies). Earlier tonight paint went live. New chats: read HANDOFF.md first. Next: his feedback on the sets / photo mode / paint on the phone, then the other stance notes, then 7 More moves.
 Nov 22 late: items 1-6 + Part Maker are LIVE. Next: bazooka stance fix (bot must go clean), then the other stance notes (Relaxed shield closer, two sabers crossing), then 7 More moves.
@@ -53,9 +54,20 @@ Live (Phase 1): https://majoraspride.github.io/mythic-forge/ once Pages is on.
        Checked: paint bot ALL OK; weapon bot standard:0 25/25 clean and shoulder bot standard 56/56 ok on test.html.
    New paint ideas: gradient fill, eyedropper, swatches, decals, weathering brushes and the layer list are BUILT (round 3). Still ideas: your own picture as a decal, kill marks / squad logos, bits density slider, glow decals, paint on the live page's Photo mode.
 6b. Part Maker (his idea Nov 22, 'the best for Mythic Forge'; pulled out of Add-ons) - LIVE Nov 22. Make button opens a sketch pad: pick the spot, build from Box / Wedge / Taper / Cylinder + Pen lines in linked front / side / top / 3D views. Drag empty space = new shape, drag a shape = move, yellow corner = resize, tap = select; Copy / Delete / Undo / Clear; colours Frame / Main / Second / Trim / Glow (Paint still recolours). Save + put it on: the part shows as a star in Build, plugs into the same joint as the kit's parts (sized and centred like the spot's first kit part), right side mirrored, saved on the phone (localStorage mf-myparts), edit or delete from the pad. Shapes are beveled in Blender (tools/blender/maker_shapes.py -> models/maker_shapes.js). Next: send a part to Blender for extra polish; shape turning; lines that follow a moved shape.
-7. More moves: hit, block, jump + heavy landing, knockdown; fast style: boost dash, sidestep, rolling dodge
+7. More moves: hit, block, jump + heavy landing, knockdown; fast style: boost dash, sidestep, rolling dodge - BUILT Nov 30 on `backup` (moves.js), waiting on his notes.
+   Buttons: Hit, Block, Jump, Knockdown, Dash, Sidestep, Roll, after Idle / Walk / Run / Punch. On the phone the moves are ONE row that swipes sideways (11 buttons would not fit).
+   Each plays once and the mech goes back to Idle by itself; Block keeps the arms up until another move is pressed. They show up in Photo mode's Pose list too.
+   How they are made: no Blender. Each move is 5 to 9 key poses typed into moves.js in the same angle rules as the stances (degrees from rest, right-side rule), turned into a normal clip at 30 poses a second with easing (slow in, fast strike, slow recovery).
+   The floor rule: every frame while one plays, the lowest point of the whole mech (joints, part thickness, weapons, shoulder weapons, backpack) is found and the hips are lifted or lowered so that point sits on the floor, plus the "air" a key asks for (jump 2.4, dash skim 0.35-0.8). That is why the same move works on Squat and Scout and why a roll goes over shoulder cannons instead of through the floor.
+   Stances (his rule): all seven use Ready; feet are never widened; Block with a shield brings the shield up in front; during Roll any weapon or shield is held straight out to the side, clear of the tucked legs.
+   Also fixed: a frozen or held frame used to lose the move's hip height (the mixer skips unchanged joints); the mixer now writes every joint every frame, so a jump frozen in Photo mode stays in the air.
+   Not done: real weapon attacks per weapon type, left / right sidestep, travel across the floor (moves stay near the spot like Walk and Run), turn in place.
 8. Photo mode: pose, background, save a picture - LIVE Nov 23 (photo.js). Photo button: any move frozen on any frame (Pose + slider), Stance, camera angles (Hero low, Front, Side, Top, Face), Lens (zoom), 7 backdrops (Studio, White, Sunset, Night city, Space, Hangar, Green screen; painted in code), Light (Day, Dramatic, Night glow), Floor grid, Save picture (PNG at 2-3x) and Share (phone share sheet). The picture is only the 3D view, never the buttons. Later: more than one mech in a scene, props, effect pieces, captions.
-9. Sounds: stomps, servo whirs (Sound Lab idea)
+9. Sounds: stomps, servo whirs (Sound Lab idea) - BUILT Nov 30 on `backup` (sound.js + zzfx.js), waiting on his ears.
+   No sound files. ZzFX (MIT, by Frank Force) makes each sound in code from a row of numbers (RECIPE in sound.js): stomp, thud, whoosh, boost hiss, servo whir.
+   The sounds listen to what the mech is doing each frame, so every move gets them, his own saved moves too: a foot coming down = stomp (left foot in the left ear), chest / hips / head hitting the floor = thud, a fast hand = whoosh, joints turning = servo whir that gets louder and higher with speed. Only the boost hiss is asked for by name (Dash, Sidestep).
+   Sound button (speaker, top right on the phone, next to the camera button): on / off, remembered on the phone ('mf-sound'). On by default. Silent while painting, posing and in Photo mode. Phones only allow sound after the first tap.
+   Not done: volume slider, a Sound Lab screen to tune each sound, weapon sounds, different stomps per body size.
 
 ## Add-ons (parking lot, reviewed at the end of each phase)
 - Pen support (Nov 27; real S Pen numbers are in PEN.md, measured with DataBud's Tester Lab). Floors, smallest first, each on the test page before it goes live: (1) "test my pen" readout to confirm the browser gives the same numbers; (2) pressure on brushes with a curve where about 0.55 = full (his normal drawing only reaches half pressure); (3) ignore finger touches for brushes while the pen is near, two-finger camera still works; (4) hover shows the brush ring; (5) side button quick action he picks (eraser / pick colour / undo); (6) tilt widens Spray; (7) pen settings page (curve, left-handed). Skills: build-together, ponytail, karpathy-guidelines, modern-web-guidance, then the paint bot + phone bot. Not built - his pick when.
@@ -74,11 +86,14 @@ Live (Phase 1): https://majoraspride.github.io/mythic-forge/ once Pages is on.
 - Special move only some mechs get: turn in place (e.g. heavy tank types pivot on the spot; others step to turn).
 - Kaiju, dragon and other frames
 - Fix and bring back blast (Mega Man buster pose), sword swing, slide
+- Sound Lab (Nov 30): sliders to tune each sound's numbers (RECIPE in sound.js), volume slider, weapon sounds, stomp size by body. Waiting on M3 / M4.
+- More moves after his notes (Nov 30): weapon attacks per weapon type, sidestep left / right, turn in place, travel across the floor.
 - More moves, painting, sculpting (SculptGL), sharing builds
 
 ## Skills
 Paint port: build-together, ponytail, karpathy-guidelines, game-art.
 build-together, pro-3d-workflow, game-art, ponytail, repo-scout. Model: Opus.
+Nov 30 (items 7 + 9): start-checklist, ponytail (smallest change: key poses in code, an existing sound library), modern-web-guidance rules already in the phone CSS (44px buttons, swipe row).
 
 ## Rules
 - Parts are built with: cd tools/blender && python3 parts_all.py (needs: pip install bpy). After changing parts run all three bots.
@@ -92,9 +107,12 @@ build-together, pro-3d-workflow, game-art, ponytail, repo-scout. Model: Opus.
 - Never his real name anywhere public (use MajorasPride).
 - Original work only; outside assets/libraries must be MIT/Apache/BSD/CC0 and go in the credits list.
 - The old Mythic Forge ("Classic", inside the titan-clash repo) is frozen: nothing from it comes back unless he asks.
+- Before pushing anything that changes moves, sounds or the bottom button rows, run the moves bot (python3 tools/bot/moves_bot.py); it must say ALL OK.
+- New moves go in moves.js as key poses (not Blender) unless he asks otherwise; after adding one, run the moves bot and the weapon bot on all six bodies.
 - Keep this file correct; update Now and the Log every session.
 
 ## Log (newest first)
+- Nov 30: items 7 + 9 built on `backup` (his brief: build the next unbuilt items, phone tap + stylus, parts still swap, mechs basic, backup only, no screenshots). Read first: all 9 items checked against the list; 1-6 and 8 were already live, so 7 More moves and 9 Sounds were the unbuilt ones. Reuse check: moves reuse the pose.js / stance angle rules and the existing mixer; sounds use ZzFX (MIT, npm zzfx 1.4.0, copied in as zzfx.js with only the 'export' words removed) instead of writing a synth. Bots: moves bot 63/63 (new), phone ALL OK, paint ALL OK, weapon 25/25 clean on standard:0 heavy:1 brawler:4 squat:9 sleek:5 scout:6 (now 12 moves each), shoulder 72/72 on standard + heavy. Weapon bot first found 16 dirty weapons, almost all in Roll (shoulder weapons through the floor, hand weapons into the tucked legs): fixed by counting weapons in the floor rule and the Roll side hold; Jump arms lowered and the Block guard moved to the middle to clear shoulder weapons. Phone bot's "every bottom button on screen without swiping" check now covers the tool buttons only (moves are a swipe row; the moves bot checks each can be reached). Mistake to remember: a test that froze a move twice in a row showed stale joints; cause was three.js skipping unchanged joints, not the move data - check the engine's caching before rewriting poses. NOT checked: how the moves look, how the sounds sound, a real S23 Ultra and real S Pen (the bot sends pen-type taps in Chrome), desktop beyond the sound button not covering anything.
 - Nov 27: he asked to add the DataBud pen data to Mythic Forge. Added PEN.md (measured S Pen numbers + what they mean here), pen support floors in Add-ons, question N1. Docs only, no app code changed, on the `backup` branch (not live).
 - Nov 22 (late): Part Maker built and pushed with Weapons, Details and stances (he said push). Bots: weapon bot clean on standard:0, brawler:2; fixed whip hitting the floor (arm lifts when a weapon dips below the floor) and axe/hammer hitting the shoulder on punch (arm lifts using a pad box that turns with the pad); bot no longer calls stand-mounted shoulder weapons 'floating'. Shoulder bot 56/56 OK. KNOWN, he OK'd pushing anyway: bazooka still clips its shoulder/upper arm on punch and run (standard:2, heavy:0, squat:7) - fix next with his 'bazooka flatter on the shoulder' note.
 - Nov 22: feet toned down (he: 'a little wild'). foot_hero built from his Gundam foot reference (white ankle ring, blue wedge sloping to the toe, heel block, raised arch). He sent a 10-foot concept sheet (nomansnodead/dipo_muh) - use as inspiration only for our own foot variants (treads, claws, pistons, wedge, dome toe).
@@ -131,8 +149,15 @@ build-together, pro-3d-workflow, game-art, ponytail, repo-scout. Model: Opus.
 
 ## Credits
 - three.js (MIT)
+- ZzFX 1.4.0 by Frank Force (MIT), https://github.com/KilledByAPixel/ZzFX : makes every sound in code (zzfx.js)
 
 ## Questions for him (answer when you can; nothing here blocks the next step)
+- M1 (Nov 30) The 7 new moves: keep, change or cut each one? Examples: "Roll looks like a headstand, make it a shoulder roll", "Jump higher", "Knockdown should stay down until I press a move", "Hit needs a bigger stagger". (Default: keep all, fix what you name.)
+- M2 (Nov 30) Sidestep always bursts to the mech's right and steps back. Want left / right taking turns, or two buttons, or stay where it lands? (Default: leave.)
+- M3 (Nov 30) Sounds were made from numbers and never heard by Claude. Which are wrong? Examples: "stomp too quiet / too clicky", "servo whir is annoying, make it quieter or off by default", "whoosh on every arm swing is too much". Want a volume slider? (Default: on, one speaker button.)
+- M4 (Nov 30) Sound Lab: a screen with sliders to tune each sound yourself (ZzFX has a free sound designer to copy numbers from). Add-on now, or not needed? (Default: Add-ons list.)
+- M5 (Nov 30) This work is on `backup` only. Merge to main (live) on the next Push Day after your notes, or sooner? (Default: after your notes.)
+- WHY (Nov 30, his learning moment 2): why can the same Knockdown lie flat on the floor on a short Squat mech and a tall Scout mech, when the move was only written once?
 - N1 (Nov 27) Pen support: the S Pen numbers are saved in PEN.md. Build the pen floors next, or after your notes on paint / the sets? Which side-button action first? Examples: eraser while held, pick colour, undo. (Default: floors 1-3 first - test readout, pressure, ignore palm - right after the next round of paint feedback.)
 - P1 (Nov 23) ANSWERED: he said build it, paint went live Nov 23. Open part: what should change after you try it on the phone?
 - S1 (Nov 23) Hero + Walker sets: what looks off? Examples: Hero chest still too flat, shoulders too big, legs too long, Walker arms too plain. (Default: wait for his notes, then a second pass.)
