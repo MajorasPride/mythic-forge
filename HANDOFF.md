@@ -1,4 +1,4 @@
-# Mythic Forge — Handoff (updated Nov 27 2026; app unchanged since Nov 23)
+# Mythic Forge — Handoff (updated Nov 30 2026, noon; live page unchanged since Nov 23, new work is on `backup`)
 
 Read this first in a new chat. The full plan, rules and log are in PLAN.md.
 
@@ -7,6 +7,15 @@ Read this first in a new chat. The full plan, rules and log are in PLAN.md.
 - Repo: MajorasPride/mythic-forge (GitHub Pages serves the main branch). Never his real name anywhere public.
 - His PC copy (in his Personal Claude folder, under mythic-forge) is a plain folder, NOT a git clone, and is behind GitHub since Nov 23. GitHub is the truth. Sync it only when he connects that folder.
 - The old Mythic Forge (creatures, 70 bodies) lives in the titan-clash repo under myth-forge/. This repo is the fresh start (mechs first).
+
+## On the `backup` branch, NOT live yet (Nov 30)
+All 9 items of his build list are now built. Today: item 7 More moves and item 9 Sounds. Main (the live page) is unchanged since Nov 23. Merge to main only when he says (Push Day, Mondays 8 AM).
+- moves.js: Hit, Block, Jump, Knockdown, Dash, Sidestep, Roll. Key poses typed in code (no Blender), same angle rules as the stances. Each plays once then returns to Idle; Block holds. MF_MOVES.ground() + settle() run every frame while one plays and put the lowest point of the mech (weapons, shoulder weapons, backpack included) on the floor, plus the key's "air". index.html calls MF_MOVES.init / ready / ground / settle and reads has / returns / cues.
+- sound.js + zzfx.js (ZzFX 1.4.0, MIT): stomp, thud, whoosh, boost hiss, servo whir, all made in code (RECIPE in sound.js). Driven by what the mech does each frame (foot down, body hits floor, fast hand, joints turning), so every move and his own moves get sound. Speaker button top right on the phone; setting saved in 'mf-sound'.
+- Phone: the moves are one swipe row (#moves), tools row unchanged. Bar is 108px tall with 11 moves.
+- index.html: the per-frame code is now function tick(dt) (bots call window.__mf.tick); the mixer is forced to write every joint every frame (three.js 0.170 internals, see the comment in tick) so frozen / held frames keep their pose and hip height.
+- Stance by move: the 7 new moves use Ready, never widen the feet; Block + shield = shield up in front (BLOCK_SHIELD); Roll = weapon held out to the side (ROLL_HOLD).
+- NOT checked by Claude: how the moves look and how the sounds sound (no screenshots rule, numbers only), a real phone and real S Pen. He has to play it: keep / change / cut, then the "why does it work" answer (PLAN.md questions M1-M5 + WHY).
 
 ## What is live
 Standard mech frame + moves (idle, walk, run, punch), Body presets + sliders, Build (body parts for every spot, backpack, weapons, stances), Details, Part Maker, Starter mechs, Random, and since Nov 23: Paint, the Hero + Walker part sets, and Photo mode.
@@ -42,26 +51,34 @@ He uses the phone mostly (Galaxy S23 Ultra). Every screen has a phone layout und
 
 ## Bots (run before pushing)
 - python3 tools/bot/phone_bot.py -> must say ALL OK (every push)
+- python3 tools/bot/moves_bot.py -> must say ALL OK (moves, sounds, bottom rows; 63 checks, finger + pen taps, 5 body shapes)
 - python3 tools/bot/paint_bot.py index.html  -> must say ALL OK (paint or phone-layout changes)
 - python3 tools/bot/weapon_bot.py standard:0 heavy:1 brawler:4 squat:9 sleek:5 scout:6 -> 0 clips, 0 floating (anything that moves or holds parts; body:starter number, 0 = Hero, 1 = Walker)
 - python3 tools/bot/shoulder_bot.py standard heavy -> all OK
 They need playwright + chrome and three.js 0.170 at /tmp/t/node_modules/three (npm i three@0.170.0 in /tmp/t).
-Last run Nov 23 4am on the live page: phone ALL OK, paint ALL OK, weapon 25/25 clean on all six bodies above, shoulder 72/72 ok on both.
+Last run Nov 30 noon on `backup`: moves ALL OK (63), phone ALL OK, paint ALL OK, weapon 25/25 clean on all six bodies above (12 moves each), shoulder 72/72 ok on both.
 
 ## Pen data (added Nov 27, docs only)
 PEN.md has his real S Pen numbers, measured Nov 9 with DataBud's Tester Lab: pressure, tilt, hover, side button, speed, accuracy, and what each means for Mythic Forge. Biggest one: his normal drawing only reaches about half pressure, so brushes must treat about 0.55 as full. Pen support itself is NOT built; the floors are in PLAN.md Add-ons. This sits on the `backup` branch; merge it into main on a Push Day (Monday) with his OK.
 
 ## Branches (his rule since Nov 24)
-During the week push to `backup` only; main (the live site) gets one merge on Push Day, Mondays. Nothing in `backup` right now changes the app.
+During the week push to `backup` only; main (the live site) gets one merge on Push Day, Mondays. Since Nov 30 `backup` holds real app changes (items 7 + 9, see the next section).
 
 ## Next up, in order
+0. His notes on the Nov 30 moves + sounds (M1-M5 in PLAN.md), fix what he names, then merge `backup` to main on a Push Day when he says.
 1. His feedback from the real phone: is the camera still 'weird', Pose + his own moves, paint, the Hero + Walker sets, Photo mode.
 2. Stances: weapon attacks per weapon type (so Punch fits the weapon), a carry for every weapon, then the older notes (Relaxed shield closer, two sabers crossing). (Bazooka is done: it rests just above the shoulder part, level, clean on six bodies.)
 3. Second pass on the sets from his notes; more variants per spot (his kit rule: think more than 3).
-4. Item 7, More moves.
+4. After item 7: weapon attacks per weapon type, sidestep left / right, turn in place.
 Parked ideas (Add-ons in PLAN.md): emblem editor, share codes, part scale / hide sub-pieces, diorama with several mechs, paint presets, Part Maker upgrades, more decals, bits slider, bloom + floating effects.
 
 ## Open questions for him (also at the bottom of PLAN.md)
+- M1 The 7 new moves: keep / change / cut each (e.g. Roll looks like a headstand, Jump higher, Knockdown stays down)?
+- M2 Sidestep: always right and back, or left / right in turn, or two buttons?
+- M3 Sounds (never heard by Claude): which are wrong, volume slider, servo whir on or off by default?
+- M4 Sound Lab screen to tune sounds: Add-on or not needed?
+- M5 Merge `backup` to main after his notes (default) or sooner?
+- WHY: why does one Knockdown lie flat on both a Squat and a Scout mech?
 - N1 Pen support: build the pen floors next or after paint feedback? Which side-button action first (eraser, pick colour, undo)? (Default: test readout, pressure, ignore palm first.)
 - A1 Pose + my own moves: what next (drag a hand / IK, planted feet, easing, copy from Walk, send to Titan Clash)?
 - S3 Stance by move: are walk = carry low, run / punch = ready, free hand punches the right calls? What should Punch do for each weapon?
@@ -80,4 +97,5 @@ Parked ideas (Add-ons in PLAN.md): emblem editor, share codes, part scale / hide
 - Don't rebuild the wheel: check free open-source first (MIT / Apache / BSD / CC0 only), credit in README.
 - Check what he already has (Drive kits, project folders) before making or downloading assets.
 - No screenshots or renders unless he asks. Links always clickable. Keep these docs up to date.
+- Every build: his brief first, one 'why does it work' question after, he plays it and says keep / change / cut. Not Done until his notes are in.
 - Skills: build-together, pro-3d-workflow, game-art, ponytail, karpathy-guidelines, repo-scout; phone / UI: modern-web-guidance, ux-ui-audit. Model: Opus for most work.
