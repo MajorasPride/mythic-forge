@@ -55,6 +55,8 @@
   /* phone (paint test, Nov 23: "my screen can't see everything"): one scrolling button bar, smaller view buttons, a short paint panel */
   /* PHONE (Nov 23: "make it work for phone, gonna be using phone mostly"): tools in one row, moves in a second row, short panels whose rows
      swipe sideways, part choices in one swipe row, view buttons folded behind a camera button, room left for the phone's gesture bar */
+  #soundBtn { position: absolute; top: 40px; left: 8px; min-height: 38px; min-width: 44px; padding: 0 10px; font-size: 17px; background: #2c2c30cc; z-index: 3; }
+  body.photo #soundBtn { display: none; }
   #viewsBtn { display: none; position: absolute; top: 6px; right: 6px; min-height: 38px; min-width: 44px; padding: 0 10px; font-size: 17px; background: #2c2c30cc; z-index: 3; }
   button, select, input { touch-action: manipulation; }
   html, body { overscroll-behavior: none; overflow-wrap: break-word; }                       /* no pull-to-refresh or bounce while dragging on the mech */
@@ -72,10 +74,15 @@
   @media (max-width: 600px) {
     #top small { display: none; } #top { padding: max(12px, env(safe-area-inset-top, 0px)) 12px 12px; font-size: 14px; }
     #viewsBtn { top: max(6px, env(safe-area-inset-top, 0px)); }
+    #soundBtn { top: max(6px, env(safe-area-inset-top, 0px)); left: auto; right: 58px; }
     #bar { flex-wrap: wrap; justify-content: center; padding: 6px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); gap: 4px; }
     #bar button { flex: 1 1 0; min-width: 44px; padding: 0 2px; font-size: 13px; order: 1; white-space: nowrap; }   /* 7 tools share one row */
     #bar::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
-    #moves button, #bar #bones { order: 3; flex: 1 1 auto; padding: 0 8px; font-size: 14px; }
+    #moves { display: flex !important; order: 3; flex: 1 1 0; min-width: 0; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* 11+ moves: one row that swipes sideways, the right edge fades */
+    #moves::after { content: ''; flex: 0 0 24px; }
+    #bar #moves button { flex: 0 0 auto; padding: 0 10px; font-size: 14px; }
+    #bar #bones { order: 3; flex: 0 0 auto; padding: 0 8px; font-size: 14px; }
     #viewsBtn { display: block; }
     #views { top: 50px; right: 6px; gap: 3px; display: none; }
     body.views-open #views { display: grid; }
@@ -112,6 +119,7 @@
 <body>
 <div id="view"></div>
 <div id="top"><span>Mythic Forge</span><small>Build your mech</small></div>
+<button id="soundBtn" aria-label="Sound on or off" aria-pressed="true">🔊</button>
 <button id="viewsBtn" title="Camera buttons" aria-label="Show or hide the camera buttons" aria-expanded="false">🎥</button>
 <div id="views">
   <button data-view="front">Front</button><button data-view="side">Side</button>
@@ -180,6 +188,11 @@
 <script src="photo.js"></script>
 <!-- pose + animate: pose any joint, string poses into your own moves (pose.js) -->
 <script src="pose.js"></script>
+<!-- more moves (hit, block, jump, knockdown, dash, sidestep, roll), written as key poses -->
+<script src="moves.js"></script>
+<!-- sounds: ZzFX (MIT) makes them in code, sound.js decides when -->
+<script src="zzfx.js"></script>
+<script src="sound.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -297,6 +310,8 @@ const bones = {};                               // 'thigh.L' -> the bone
 const fromBlender = ([x, y, z]) => new THREE.Vector3(x, z, -y);   // Blender is z-up, three.js is y-up
 const blockMat = toon(0x8d8b85);
 let params = F.withPreset('standard');
+let _fk = '', _f = null;
+function frameNow() { const k = JSON.stringify(params); if (k !== _fk) { _fk = k; _f = F.build(params); } return _f; }   // this mech's frame numbers (joint spots, part thickness)
 
 new GLTFLoader().parse(bytes, '', gltf => {
   const mech = gltf.scene;
@@ -330,9 +345,11 @@ new GLTFLoader().parse(bytes, '', gltf => {
   shape(F.withPreset('standard'), true);                 // remember the Standard positions
   shape(params);
   ORDER.filter(n => moves[n]).forEach(n => addMoveButton(n));
+  MF_MOVES.ready();                                      // hit, block, jump, knockdown, dash, sidestep, roll
+  mixer.addEventListener('finished', e => { if (e.action === current && MF_MOVES.returns(e.action.getClip().name) && !MF_PHOTO.frozen) play('idle'); });   // those play once, then the mech stands back up into Idle
   MF_POSE.ready();                                       // my own saved moves get their buttons
   window.__cam = camera; window.__ctl = controls;
-  window.__mf = { camBusy: () => !!camTo, setBody: p => { params = { ...F.STANDARD, ...p }; shape(params); refreshParts(); }, setStance: m => { stanceMode = m; }, mixer, moves, keepShape: () => { keepShape(); aimWrists(); }, held, renderer, mech, setPart: (...a) => setPart(...a), pokes, surfaceHit, padCentre, applyBuild: (...a) => applyBuild(...a) };   // for the test bot
+  window.__mf = { tick: dt => tick(dt), play: n => play(n), moveNow: () => moveNow(), frame: () => frameNow(), camBusy: () => !!camTo, setBody: p => { params = { ...F.STANDARD, ...p }; shape(params); refreshParts(); }, setStance: m => { stanceMode = m; }, mixer, moves, keepShape: () => { keepShape(); const mine = MF_MOVES.has(moveNow()); if (mine) MF_MOVES.ground(); aimWrists(); if (mine) MF_MOVES.settle(); }, held, renderer, mech, setPart: (...a) => setPart(...a), pokes, surfaceHit, padCentre, applyBuild: (...a) => applyBuild(...a) };   // for the test bot
   fit();   // the button bar is taller now: keep panels above it
   const spotList = document.getElementById('bonePick');
   spotList.innerHTML = '<option value="">Pick a spot...</option>' + spots().map(n => `<option value="${n}">${NICE(n)}${LIBRARY[SLOT_OF(n)] ? '' : ' (soon)'}</option>`).join('');
@@ -952,10 +969,16 @@ const setLocal = (b, deg, side) => { _e.set(R(deg[0]), R(deg[1]) * (side === 'L'
 //   Run   -> Ready (weapon held up and close)
 //   Punch -> Ready (the weapon arm guards, the free hand punches)
 // Action poses move the whole body (lunge, kneel...), so they never play over a move that needs the legs.
-function moveNow() { for (const [n, a] of Object.entries(moves)) if (a.isRunning() && a.getEffectiveWeight() > .5) return n.replace(/_L$/, ''); return 'idle'; }
+function moveNow() { for (const [n, a] of Object.entries(moves)) if ((a.isRunning() || (a === current && a.paused && MF_MOVES.has(n))) && a.getEffectiveWeight() > .5) return n.replace(/_L$/, ''); return 'idle'; }   // a held Block (finished, arms still up) still counts as Block
+//   Hit / Jump / Knockdown / Dash / Sidestep / Roll (Nov 30) -> Ready (weapon kept close); feet are never widened, the move owns the legs
+//   Block -> Ready, but a shield comes up in front (the braced-shield arm from the Action poses, without its legs)
+const BLOCK_SHIELD = { ua: ACTION.shield.ua, fa: ACTION.shield.fa };
+const ROLL_HOLD = { ua: [-20, 0, 80], fa: [-10, 0, 0], aim: [1, .2, 0] };   // Roll: any weapon or shield is held straight out to the side, clear of the tucked legs
 function modeNow(k) { const m = moveNow(); return m === 'idle' ? stanceMode : m === 'walk' && RELAXED[k] ? 'relaxed' : 'ready'; }
 function stanceOf(side) { if ((MF_POSE.busy && !MF_POSE.skip) || /^my:/.test(moveNow())) return null;   // your own poses and moves place the arms themselves
-  const h = held['weapon.' + side]; if (!h) return null; const k = STANCE_OF[h.userData.p.id], mode = modeNow(k); return (mode === 'relaxed' && RELAXED[k]) || (mode === 'action' && ACTION[k]) || STANCE[k]; }
+  const h = held['weapon.' + side]; if (!h) return null; const k = STANCE_OF[h.userData.p.id], mode = modeNow(k); if (k === 'shield' && moveNow() === 'block') return BLOCK_SHIELD;
+  if (moveNow() === 'roll') return ROLL_HOLD;
+  return (mode === 'relaxed' && RELAXED[k]) || (mode === 'action' && ACTION[k]) || STANCE[k]; }
 // two-bone reach (CCD): turn the upper arm and forearm so the wrist lands on the target point
 function reach(side, target) {
   const chain = [bones['forearm.' + side], bones['upper_arm.' + side]], end = bones['hand.' + side], e = new THREE.Vector3(), j = new THREE.Vector3();
@@ -1025,7 +1048,7 @@ function aimWrists() {   // name kept: runs every frame after the move plays
       reach(other, h.localToWorld(new THREE.Vector3(0, len * st.two, 0)));
     }
   }
-  if (wide && stanceMode !== 'action' && moveNow() !== 'walk' && moveNow() !== 'run') for (const [s, o] of [['L', 1], ['R', -1]]) {   // (never while the legs are walking or running)   // heavy weapons: plant the feet a little wider
+  if (wide && stanceMode !== 'action' && moveNow() !== 'walk' && moveNow() !== 'run' && !MF_MOVES.has(moveNow())) for (const [s, o] of [['L', 1], ['R', -1]]) {   // (never while the legs are walking or running)   // heavy weapons: plant the feet a little wider
     const th = bones['thigh.' + s]; th.quaternion.multiply(_q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -o * R(5 * wide)));
   }
 }
@@ -1034,21 +1057,33 @@ MF_PHOTO.init({ THREE, scene, camera, renderer, outline, controls, moves, get mi
   play: n => play(n), moveFor: n => moveFor(n), viewAll: v => viewAll(v), bounds: () => mechBounds(), frameDist: b => frameDist(b), glide, fitDist, mechTop: () => mechTop, currentMove: () => current && current.getClip().name,
   setStance: m => { const b = document.querySelector(`[data-stance="${m}"]`); if (b) b.click(); }, closePanels: () => openPanel('') });
 document.getElementById('photoBtn').onclick = () => MF_PHOTO.enter();
+MF_MOVES.init({ THREE, bones, moves, get mixer() { return mixer; }, PLAY_ONCE, addMoveButton: (n, l) => addMoveButton(n, l), frame: () => frameNow(), held });
+MF_SOUND.init({ THREE, bones, moves, frame: () => frameNow(), moveNow: () => moveNow() });
 MF_POSE.init({ THREE, scene, bones, moves, get mixer() { return mixer; }, held, renderer, BONE_OF, PLAY_ONCE, spotAt: (x, y) => spotAt(x, y), setMoveButton: (k, l) => setMoveButton(k, l), play: n => play(n) });
 
 // ---- 4. the loop
 const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => {
-  if (mixer) {
+function tick(dt) {      // one step of the mech: move, shape, floor, stances, pose, sound (the test bots call this too)
+  {
     // start every frame from the move's own pose: the mixer skips joints whose value didn't change (a held or frozen frame),
     // so without this the stance tweaks from the last frame would pile up (legs slowly spreading while frozen)
     for (const b of Object.values(bones)) { if (b.userData.stdPos) b.position.copy(b.userData.stdPos); if (b.userData.mixQ) b.quaternion.copy(b.userData.mixQ); }
-    const dt = clock.getDelta(); mixer.update(MF_PAINT.frozen || MF_PHOTO.frozen || MF_POSE.frozen ? 0 : dt);
+    mixer.update(MF_PAINT.frozen || MF_PHOTO.frozen || MF_POSE.frozen ? 0 : dt);
+    // Nov 30: make the mixer write every joint on every frame, also on a frozen or held one. It normally skips a joint whose value is the same as
+    // last frame, which lost the hip height of a frozen jump and could leave a stale joint after Photo mode restarted a move.
+    // (three.js 0.170 internals: each binding keeps two 'last frame' slots after its first valueSize numbers; blanking them forces the write.)
+    for (const pm of mixer._bindings || []) if (pm.buffer && pm.valueSize) pm.buffer.fill(NaN, pm.valueSize, pm.valueSize * 3);
     for (const b of Object.values(bones)) (b.userData.mixQ || (b.userData.mixQ = new THREE.Quaternion())).copy(b.quaternion);   // play the move (holds still while a paint brush is on)
     keepShape();                      // then shift every joint to this mech's shape
+    if (MF_MOVES.has(moveNow())) MF_MOVES.ground();   // the new moves: keep the lowest point of the mech on the floor, whatever its shape
     aimWrists();                      // and turn wrists so held weapons never point back into the body
+    if (MF_MOVES.has(moveNow())) MF_MOVES.settle();   // the stances moved the arms and weapons: settle on the floor once more
     MF_POSE.apply();                  // the Pose panel's own pose goes on top of everything
+    MF_SOUND.frame(dt, MF_PAINT.frozen || MF_PHOTO.frozen || MF_POSE.frozen || MF_POSE.busy);   // stomps, whirs, whooshes from what the mech is doing
   }
+}
+renderer.setAnimationLoop(() => {
+  if (mixer) tick(clock.getDelta());
   nudge(1 / 60);
   if (camTo) {
     controls.target.lerp(camTo.target, .15); camera.position.lerp(camTo.pos, .15);
